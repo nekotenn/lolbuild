@@ -26,6 +26,26 @@ a.main:focus-visible::after,.card:hover{outline:2px solid var(--gold);outline-of
 .web{color:var(--ok)}.claude{color:var(--blue)}.pc{color:var(--gold)}
 .alt{font-size:12px;margin-top:6px}
 .alt a{color:var(--mute);position:relative;z-index:1}
+.date{display:inline-flex;align-items:baseline;gap:6px;margin:8px 0 0;padding:3px 10px;border-radius:8px;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.date small{font-weight:400;font-size:11px;opacity:.85}
+.date.old{background:color-mix(in srgb,var(--gold) 20%,transparent);color:var(--gold)}
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px}
+.foot .where{margin-top:0}
+/* スマホ：1列・大きいカード・押しやすいタブ */
+@media (max-width:560px){
+  .wrap{padding:12px 10px calc(32px + env(safe-area-inset-bottom))}
+  h1{font-size:20px}
+  .tabs{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -10px 12px;padding:6px 10px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{flex:0 0 auto;min-height:44px;padding:10px 14px;font-size:15px;white-space:nowrap}
+  .grid{grid-template-columns:1fr;gap:12px}
+  .card{padding:16px 14px 14px;min-height:0;border-left-width:6px}
+  .t{font-size:18px}
+  .d{font-size:14px}
+  .date{font-size:15px;padding:5px 12px}
+  .alt{font-size:14px}
+  .alt a{display:inline-block;padding:6px 0}
+}
 </style>
 </head>
 <body>
@@ -47,12 +67,12 @@ const BASE='https://nekotenn.github.io/lolbuild/';
 const GROUPS={data:'データ調査（よく使う）',game:'試合中の画面',life:'生活',doc:'ガイド・メモ'};
 const TOOLS=[
   {g:'data',name:'ブラインド強さ順位',icon:'🎯',where:'web',url:BASE+'blind/',
-   desc:'先出しに強いキャラの順位。正規版の列つき。データ入り（エメラルド+ 12/06・全ランク 11/08）。',
+   date:'2026-12-06',desc:'先出しに強いキャラの順位。正規版の列つき。データ入り（エメラルド+ 12/06・全ランク 11/08）。',
    alt:[{t:'Claude版',u:'https://claude.ai/artifact/6qMDNYM3XhEPeybYypysSd'}]},
   {g:'data',name:'動画ぶんかい器',icon:'🎬',where:'web',url:BASE+'video-analyzer/',
    desc:'伸びた外れ値の動画を毎夜自動で探して分解（愚かさの点数つき）。キーはページ内に貼る。'},
   {g:'data',name:'スウェイン・タムケンチ ビルド',icon:'🦅',where:'web',url:BASE,
-   desc:'敵5人からボットのビルドを出す。データ入り（12/06）。',
+   date:'2026-12-06',desc:'敵5人からボットのビルドを出す。データ入り（12/06）。',
    alt:[{t:'PC版（自動読み取りつき）',u:'http://localhost:8765/'}]},
   {g:'game',name:'スウェイン 縦画面',icon:'🖥️',where:'web',url:BASE+'swain-screen/',
    desc:'縦サブモニター用。ピック→ロード→試合。Web版は手入力、PCの連携中は自動。',alt:[{t:'Claude版',u:'https://claude.ai/artifact/X1r2X9YCgRHiKyhybDp35x'}]},
@@ -70,10 +90,19 @@ const TOOLS=[
   {g:'doc',name:'ミューズ調査ノート',icon:'📝',where:'claude',url:'https://claude.ai/artifact/2i13FkHi3UAthMdhwGAP9g',desc:'ミューズに調べてもらった結果。'},
 ];
 const WH={web:'Web',claude:'Claude',pc:'PC'};
+// データの日付（date:'YYYY-MM-DD'）を「データ 12/06 ・4日前」で目立たせる。8日以上たったら金色（毎週日曜に更新される想定）
+const OLD_DAYS=8;
+function dateBadge(iso){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');if(!m)return '';
+  const d=new Date(+m[1],+m[2]-1,+m[3]),now=new Date();now.setHours(0,0,0,0);
+  const days=Math.round((now-d)/864e5);
+  const ago=days<=0?'今日':days===1?'昨日':days+'日前';
+  return `<span class="date${days>=OLD_DAYS?' old':''}" title="${iso}">データ ${+m[2]}/${+m[3]}<small>${ago}</small></span>`;
+}
 let G='all';try{G=localStorage.getItem('hubG')||'all'}catch(e){}
 function card(t){return `<div class="card" style="--c:${t.where==='web'?'var(--ok)':'var(--blue)'}">
   <a class="main" href="${t.url}" target="_blank" rel="noopener"><div class="t">${t.icon} ${t.name}</div></a><div class="d">${t.desc}</div>
-  <span class="where ${t.where}">${WH[t.where]}で開く</span>
+  <div class="foot"><span class="where ${t.where}">${WH[t.where]}で開く</span>${dateBadge(t.date)}</div>
   ${t.alt?`<div class="alt">${t.alt.map(a=>`<a href="${a.u}" target="_blank" rel="noopener">${a.t}</a>`).join(' ・ ')}</div>`:''}</div>`}
 function render(){
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===G));
